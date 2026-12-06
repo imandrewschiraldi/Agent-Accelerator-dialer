@@ -452,12 +452,3 @@ input:focus {
   font-size: 15px;
 }
 
-.site-footer {
-  margin-top: 56px;
-  text-align: center;
-  font-family: "Barlow Condensed", sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: #606060;
-}

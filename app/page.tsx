@@ -207,8 +207,6 @@ export default function Home() {
             {submitting ? "Redirecting to checkout…" : "Get Started — $600/mo"}
           </button>
         </form>
-
-        <footer className="site-footer">[yourwebsite.com]</footer>
       </div>
     </>
   );
