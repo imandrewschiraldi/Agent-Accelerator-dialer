@@ -55,6 +55,7 @@ export default function Home() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [states, setStates] = useState<Set<string>>(new Set());
+  const [agreedToPolicy, setAgreedToPolicy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,6 +76,10 @@ export default function Home() {
       setError("Please fill in every field and select at least one licensed state.");
       return;
     }
+    if (!agreedToPolicy) {
+      setError("You must agree to the No-Refund Policy and Terms of Service to continue.");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -87,6 +92,7 @@ export default function Home() {
           phone: phone.trim(),
           email: email.trim(),
           states: [...states],
+          agreedToPolicy: true,
         }),
       });
       const data = await res.json();
@@ -201,9 +207,22 @@ export default function Home() {
             </div>
           </div>
 
+          <div className="policy-box">
+            <p className="policy-title">No-Refund Policy</p>
+            <p className="policy-copy">
+              All subscription charges are final. We do not issue refunds for any billing period, including partial
+              months, regardless of usage. You may cancel at any time to stop future billing — cancellation takes
+              effect at the end of your current billing period and does not refund time already paid for.
+            </p>
+            <label className="policy-check">
+              <input type="checkbox" checked={agreedToPolicy} onChange={(e) => setAgreedToPolicy(e.target.checked)} required />
+              <span>I have read and agree to the No-Refund Policy and Terms of Service.</span>
+            </label>
+          </div>
+
           {error && <p className="error">{error}</p>}
 
-          <button type="submit" className="cta-btn" disabled={submitting} style={{ marginTop: 24, width: "100%" }}>
+          <button type="submit" className="cta-btn" disabled={submitting || !agreedToPolicy} style={{ marginTop: 24, width: "100%" }}>
             {submitting ? "Redirecting to checkout…" : "Get Started — $600/mo"}
           </button>
         </form>

@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     const session = event.data.object as Stripe.Checkout.Session;
     // The intake form's answers travel here as metadata, set when the
     // session was created in app/api/checkout/route.ts.
-    const { firstName, lastName, phone, states } = session.metadata ?? {};
+    const { firstName, lastName, phone, states, policyAgreedAt, policyAgreedIp } = session.metadata ?? {};
     console.log("New dialer signup completed:", {
       firstName,
       lastName,
@@ -37,6 +37,8 @@ export async function POST(req: NextRequest) {
       states,
       email: session.customer_email,
       subscriptionId: session.subscription,
+      policyAgreedAt,
+      policyAgreedIp,
     });
     // TODO: this is the place to persist the signup (a database row, a
     // CRM push, a Slack/email notification to the sales team) — logging

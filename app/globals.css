@@ -452,3 +452,50 @@ input:focus {
   font-size: 15px;
 }
 
+.policy-box {
+  margin-top: 24px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  background: #0d0d0d;
+}
+
+.policy-title {
+  margin: 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.policy-copy {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #a0a0a0;
+}
+
+.policy-check {
+  margin-top: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  font-family: "Barlow", sans-serif;
+  font-weight: 500;
+  font-size: 14px;
+  color: #c8c8c8;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.policy-check input {
+  margin-top: 3px;
+  flex-shrink: 0;
+  accent-color: #5d5fce;
+  width: 16px;
+  height: 16px;
+}
+

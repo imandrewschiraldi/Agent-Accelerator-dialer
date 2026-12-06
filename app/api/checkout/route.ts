@@ -28,6 +28,7 @@ export async function POST(req: NextRequest) {
   const states = Array.isArray(body.states)
     ? body.states.filter((s: unknown): s is string => typeof s === "string" && (LICENSED_STATES as readonly string[]).includes(s))
     : [];
+  const agreedToPolicy = body.agreedToPolicy === true;
 
   if (!firstName || !lastName || !phone || !email || !EMAIL_RE.test(email) || states.length === 0) {
     return NextResponse.json(
@@ -35,13 +36,32 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
+  // Re-checked server-side, not just in the form — a client can submit
+  // straight to this endpoint without ever rendering the checkbox.
+  if (!agreedToPolicy) {
+    return NextResponse.json({ error: "You must agree to the No-Refund Policy and Terms of Service to continue." }, { status: 400 });
+  }
 
   const origin = req.nextUrl.origin;
+  // Vercel sets this to the real client IP; recorded alongside the
+  // agreement timestamp as evidence of consent to the no-refund policy,
+  // for use if a chargeback is ever disputed.
+  const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const policyAgreedAt = new Date().toISOString();
 
   // Stripe stores up to 500 characters per metadata value — a long state
   // list is still well within that, but truncate defensively rather than
   // let a future 50-state list silently fail the session creation.
   const statesValue = states.join(",").slice(0, 500);
+
+  const metadata = {
+    firstName,
+    lastName,
+    phone,
+    states: statesValue,
+    policyAgreedAt,
+    policyAgreedIp: clientIp,
+  };
 
   const session = await getStripe().checkout.sessions.create({
     mode: "subscription",
@@ -49,20 +69,8 @@ export async function POST(req: NextRequest) {
     customer_email: email,
     success_url: `${origin}/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/canceled`,
-    metadata: {
-      firstName,
-      lastName,
-      phone,
-      states: statesValue,
-    },
-    subscription_data: {
-      metadata: {
-        firstName,
-        lastName,
-        phone,
-        states: statesValue,
-      },
-    },
+    metadata,
+    subscription_data: { metadata },
   });
 
   if (!session.url) {
