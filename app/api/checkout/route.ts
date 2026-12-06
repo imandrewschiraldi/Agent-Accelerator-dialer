@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
   // Re-checked server-side, not just in the form — a client can submit
   // straight to this endpoint without ever rendering the checkbox.
   if (!agreedToPolicy) {
-    return NextResponse.json({ error: "You must agree to the No-Refund Policy and Terms of Service to continue." }, { status: 400 });
+    return NextResponse.json({ error: "You must agree to the Terms of Service to continue." }, { status: 400 });
   }
 
   const origin = req.nextUrl.origin;

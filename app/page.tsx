@@ -77,7 +77,7 @@ export default function Home() {
       return;
     }
     if (!agreedToPolicy) {
-      setError("You must agree to the No-Refund Policy and Terms of Service to continue.");
+      setError("You must agree to the Terms of Service to continue.");
       return;
     }
 
@@ -216,16 +216,10 @@ export default function Home() {
           </div>
 
           <div className="policy-box">
-            <p className="policy-title">No-Refund Policy</p>
-            <p className="policy-copy">
-              All subscription charges are final. We do not issue refunds for any billing period, including partial
-              months, regardless of usage. You may cancel at any time to stop future billing — cancellation takes
-              effect at the end of your current billing period and does not refund time already paid for.
-            </p>
             <label className="policy-check">
               <input type="checkbox" checked={agreedToPolicy} onChange={(e) => setAgreedToPolicy(e.target.checked)} required />
               <span>
-                I have read and agree to the No-Refund Policy and{" "}
+                I have read and agree to the{" "}
                 <a href="/terms" target="_blank" rel="noreferrer">
                   Terms of Service
                 </a>
