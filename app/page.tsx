@@ -239,7 +239,7 @@ export default function Home() {
         <footer className="site-footer">
           <a href="/terms">Terms of Service</a>
           <a href="/privacy">Privacy Policy</a>
-          <a href="/manage">Manage Subscription</a>
+          <a href="/account">Your Account</a>
         </footer>
       </div>
     </>

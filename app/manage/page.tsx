@@ -1,11 +1,26 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { Suspense, useEffect, useState, FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 
 export default function ManagePage() {
+  return (
+    <Suspense fallback={null}>
+      <ManageForm />
+    </Suspense>
+  );
+}
+
+function ManageForm() {
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const prefill = searchParams.get("email");
+    if (prefill) setEmail(prefill);
+  }, [searchParams]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -81,6 +96,10 @@ export default function ManagePage() {
               {submitting ? "Finding your subscription…" : "Open Billing Portal"}
             </button>
           </form>
+
+          <a href="/account" className="legal-back">
+            ← Back to account
+          </a>
         </div>
       </div>
     </>
