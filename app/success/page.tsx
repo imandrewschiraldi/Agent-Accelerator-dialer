@@ -1,4 +1,31 @@
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+
 export default function SuccessPage() {
+  return (
+    <Suspense fallback={null}>
+      <SuccessContent />
+    </Suspense>
+  );
+}
+
+function SuccessContent() {
+  const searchParams = useSearchParams();
+  const [email, setEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    const sessionId = searchParams.get("session_id");
+    if (!sessionId) return;
+    fetch(`/api/checkout-session?session_id=${encodeURIComponent(sessionId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.email) setEmail(data.email);
+      })
+      .catch(() => {});
+  }, [searchParams]);
+
   return (
     <>
       <div className="bg-grid" />
@@ -8,8 +35,18 @@ export default function SuccessPage() {
           You&rsquo;re In
         </h1>
         <p className="subhead" style={{ margin: "16px auto 0", maxWidth: 520 }}>
-          Your subscription is active. We&rsquo;ll be in touch shortly with next steps to get your seat set up and your first numbers
-          provisioned.
+          Your subscription is active. We&rsquo;ll be in touch shortly with next steps to get your seat set up
+          and your first numbers provisioned.
+        </p>
+        <a
+          href={email ? `/signup?email=${encodeURIComponent(email)}` : "/signup"}
+          className="cta-btn"
+          style={{ marginTop: 32, display: "inline-flex" }}
+        >
+          Create Your Password
+        </a>
+        <p className="policy-copy" style={{ marginTop: 16 }}>
+          Set a password now so you can log in and manage your subscription anytime.
         </p>
       </div>
     </>

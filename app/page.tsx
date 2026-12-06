@@ -115,7 +115,12 @@ export default function Home() {
       <div className="page">
         <header className="header">
           <img src="/logo.png" alt="Agent Accelerator.OS" className="logo" />
-          <span className="pill">Veteran&rsquo;s Final Expense Leads</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <span className="pill">Veteran&rsquo;s Final Expense Leads</span>
+            <a href="/login" className="account-btn">
+              Log In
+            </a>
+          </div>
         </header>
 
         <div className="hero">

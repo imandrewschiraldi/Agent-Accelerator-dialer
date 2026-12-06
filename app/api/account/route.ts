@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { getDb } from "@/lib/db";
+import { getCustomerIdFromRequest } from "@/lib/auth";
 
 function fmtDate(unixSeconds: number): string {
   return new Date(unixSeconds * 1000).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
@@ -12,17 +12,22 @@ function fmtMoney(amount: number | null, currency: string): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(amount / 100);
 }
 
-export async function POST(req: NextRequest) {
+export async function GET(req: NextRequest) {
   if (!process.env.STRIPE_SECRET_KEY) {
     return NextResponse.json({ error: "Account lookup isn't configured yet — missing Stripe environment variables." }, { status: 500 });
   }
 
-  const body = await req.json().catch(() => null);
-  const email = typeof body?.email === "string" ? body.email.trim().slice(0, 254) : "";
-
-  if (!email || !EMAIL_RE.test(email)) {
-    return NextResponse.json({ error: "Enter the email address you used at checkout." }, { status: 400 });
+  const customerId = getCustomerIdFromRequest(req);
+  if (!customerId) {
+    return NextResponse.json({ error: "Not logged in." }, { status: 401 });
   }
+
+  const db = getDb();
+  const { data: account } = await db.from("customers").select("email").eq("id", customerId).maybeSingle();
+  if (!account) {
+    return NextResponse.json({ error: "Not logged in." }, { status: 401 });
+  }
+  const email = account.email as string;
 
   const stripe = getStripe();
   const customers = await stripe.customers.list({ email, limit: 1 });

@@ -388,7 +388,8 @@ label {
 
 input[type="text"],
 input[type="email"],
-input[type="tel"] {
+input[type="tel"],
+input[type="password"] {
   width: 100%;
   background: #0d0d0d;
   border: 1.5px solid var(--border);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useEffect, useState } from "react";
 
 type Subscription = {
   id: string;
@@ -30,33 +30,30 @@ function initials(firstName: string | null, lastName: string | null, email: stri
 }
 
 export default function AccountPage() {
-  const [email, setEmail] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loggedOut, setLoggedOut] = useState(false);
   const [data, setData] = useState<AccountData | null>(null);
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/account", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+  useEffect(() => {
+    fetch("/api/account")
+      .then(async (res) => {
+        if (!res.ok) {
+          setLoggedOut(true);
+          setLoading(false);
+          return;
+        }
+        setData(await res.json());
+        setLoading(false);
+      })
+      .catch(() => {
+        setLoggedOut(true);
+        setLoading(false);
       });
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json.error || "Something went wrong. Please try again.");
-        setSubmitting(false);
-        return;
-      }
-      setData(json);
-      setSubmitting(false);
-    } catch {
-      setError("Something went wrong. Please try again.");
-      setSubmitting(false);
-    }
+  }, []);
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    window.location.href = "/login";
   }
 
   return (
@@ -72,37 +69,23 @@ export default function AccountPage() {
         <div className="form-section" style={{ marginTop: 40 }}>
           <h1 className="form-title">Your Account</h1>
 
-          {!data && (
-            <>
-              <div className="policy-box">
-                <p className="policy-title">Look up your account</p>
-                <p className="policy-copy">Enter the email you used at checkout to see your subscription and order details.</p>
-              </div>
-              <form onSubmit={handleSubmit} style={{ marginTop: 24 }}>
-                <label htmlFor="account-email">Your email</label>
-                <input
-                  id="account-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  required
-                  style={{ marginBottom: 16 }}
-                />
-                {error && <p className="error">{error}</p>}
-                <button type="submit" className="cta-btn" disabled={submitting} style={{ width: "100%" }}>
-                  {submitting ? "Looking up your account…" : "View My Account"}
-                </button>
-              </form>
-            </>
+          {loading && <p className="subhead">Loading…</p>}
+
+          {!loading && loggedOut && (
+            <div className="policy-box">
+              <p className="policy-title">You&rsquo;re not logged in</p>
+              <p className="policy-copy">
+                <a href="/login">Log in</a> with your email and password, or{" "}
+                <a href="/signup">create your account</a> if you&rsquo;ve paid but never set a password.
+              </p>
+            </div>
           )}
 
           {data && (
             <>
               <div className="account-banner">
                 <span>
-                  Need to cancel or update billing?{" "}
-                  <a href={`/manage?email=${encodeURIComponent(data.email)}`}>Manage Subscription</a>
+                  Need to cancel or update billing? <a href="/manage">Manage Subscription</a>
                 </span>
               </div>
 
@@ -127,12 +110,15 @@ export default function AccountPage() {
                 </div>
 
                 <div className="account-actions">
-                  <a href={`/manage?email=${encodeURIComponent(data.email)}`} className="account-btn primary">
+                  <a href="/manage" className="account-btn primary">
                     Manage / Cancel Subscription
                   </a>
                   <a href="/terms" className="account-btn">
                     Terms of Service
                   </a>
+                  <button type="button" className="account-btn" onClick={handleLogout}>
+                    Log Out
+                  </button>
                 </div>
               </div>
 
@@ -181,18 +167,6 @@ export default function AccountPage() {
                   </div>
                 </div>
               ))}
-
-              <button
-                type="button"
-                className="account-btn"
-                style={{ marginTop: 8 }}
-                onClick={() => {
-                  setData(null);
-                  setEmail("");
-                }}
-              >
-                Look up a different email
-              </button>
             </>
           )}
         </div>
