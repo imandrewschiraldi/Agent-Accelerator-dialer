@@ -2,13 +2,15 @@
 
 import { useState, FormEvent } from "react";
 
-type Customer = { id: string; email: string; first_name: string | null; last_name: string | null };
+type Customer = { email: string; first_name: string | null; last_name: string | null };
 
 export default function AdminCredentialsPage() {
   const [lookupEmail, setLookupEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [loggedOut, setLoggedOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [found, setFound] = useState(false);
+  const [foundEmail, setFoundEmail] = useState("");
   const [customer, setCustomer] = useState<Customer | null>(null);
 
   const [dialerUrl, setDialerUrl] = useState("");
@@ -21,6 +23,7 @@ export default function AdminCredentialsPage() {
     e.preventDefault();
     setError(null);
     setSaved(false);
+    setFound(false);
     setCustomer(null);
     setLoading(true);
     try {
@@ -36,6 +39,8 @@ export default function AdminCredentialsPage() {
         setLoading(false);
         return;
       }
+      setFound(true);
+      setFoundEmail(data.email);
       setCustomer(data.customer);
       setDialerUrl(data.credentials?.dialer_url ?? "");
       setUsername(data.credentials?.username ?? "");
@@ -49,7 +54,7 @@ export default function AdminCredentialsPage() {
 
   async function handleSave(e: FormEvent) {
     e.preventDefault();
-    if (!customer) return;
+    if (!found) return;
     setSaving(true);
     setSaved(false);
     setError(null);
@@ -57,7 +62,7 @@ export default function AdminCredentialsPage() {
       const res = await fetch("/api/admin/credentials", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: customer.email, dialerUrl, username, password }),
+        body: JSON.stringify({ email: foundEmail, dialerUrl, username, password }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -85,6 +90,10 @@ export default function AdminCredentialsPage() {
 
         <div className="form-section" style={{ marginTop: 40 }}>
           <h1 className="form-title">Dialer Credentials</h1>
+          <p className="policy-copy" style={{ marginBottom: 20 }}>
+            Looks up by Stripe customer — works even if they haven&rsquo;t created a password yet, so you can set
+            this up right after the signup email arrives.
+          </p>
 
           {loggedOut && (
             <div className="policy-box">
@@ -114,12 +123,18 @@ export default function AdminCredentialsPage() {
                 </button>
               </form>
 
-              {customer && (
+              {found && (
                 <div className="sub-card" style={{ marginTop: 24, maxWidth: 440 }}>
                   <p className="sub-card-title">
-                    {customer.first_name ?? ""} {customer.last_name ?? ""}
+                    {customer ? `${customer.first_name ?? ""} ${customer.last_name ?? ""}`.trim() || "—" : "—"}
                   </p>
-                  <p className="sub-card-id">{customer.email}</p>
+                  <p className="sub-card-id">{foundEmail}</p>
+                  {!customer && (
+                    <p className="policy-copy" style={{ marginTop: 10 }}>
+                      This email hasn&rsquo;t created a password yet — you can still set their dialer login now;
+                      it&rsquo;ll be waiting for them once they sign up.
+                    </p>
+                  )}
 
                   <form onSubmit={handleSave} style={{ marginTop: 16 }}>
                     <label htmlFor="dialer-url">Dialer URL</label>

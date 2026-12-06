@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { getStripe } from "@/lib/stripe";
 import { isAdminRequest } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
@@ -12,19 +13,25 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Email is required." }, { status: 400 });
   }
 
-  const db = getDb();
-  const { data: customer } = await db.from("customers").select("id, email, first_name, last_name").eq("email", email).maybeSingle();
-  if (!customer) {
-    return NextResponse.json({ error: "No account found for that email." }, { status: 404 });
+  if (!process.env.STRIPE_SECRET_KEY) {
+    return NextResponse.json({ error: "Stripe isn't configured yet." }, { status: 500 });
+  }
+  const stripeCustomers = await getStripe().customers.list({ email, limit: 1 });
+  if (!stripeCustomers.data[0]) {
+    return NextResponse.json({ error: "No Stripe customer found for that email." }, { status: 404 });
   }
 
+  const db = getDb();
+  // The customer may not have set a password yet — that's fine, admin
+  // can still set their dialer login ahead of time, keyed by email.
+  const { data: customer } = await db.from("customers").select("email, first_name, last_name").eq("email", email).maybeSingle();
   const { data: creds } = await db
     .from("dialer_credentials")
     .select("dialer_url, username, password, updated_at")
-    .eq("customer_id", customer.id)
+    .eq("email", email)
     .maybeSingle();
 
-  return NextResponse.json({ customer, credentials: creds ?? null });
+  return NextResponse.json({ email, customer: customer ?? null, credentials: creds ?? null });
 }
 
 export async function POST(req: NextRequest) {
@@ -42,14 +49,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Email is required." }, { status: 400 });
   }
 
-  const db = getDb();
-  const { data: customer } = await db.from("customers").select("id").eq("email", email).maybeSingle();
-  if (!customer) {
-    return NextResponse.json({ error: "No account found for that email." }, { status: 404 });
+  if (!process.env.STRIPE_SECRET_KEY) {
+    return NextResponse.json({ error: "Stripe isn't configured yet." }, { status: 500 });
+  }
+  const stripeCustomers = await getStripe().customers.list({ email, limit: 1 });
+  if (!stripeCustomers.data[0]) {
+    return NextResponse.json({ error: "No Stripe customer found for that email." }, { status: 404 });
   }
 
+  const db = getDb();
   const { error } = await db.from("dialer_credentials").upsert({
-    customer_id: customer.id,
+    email,
     dialer_url: dialerUrl || null,
     username: username || null,
     password: password || null,

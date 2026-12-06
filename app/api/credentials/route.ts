@@ -9,10 +9,15 @@ export async function GET(req: NextRequest) {
   }
 
   const db = getDb();
+  const { data: customer } = await db.from("customers").select("email").eq("id", customerId).maybeSingle();
+  if (!customer) {
+    return NextResponse.json({ error: "Not logged in." }, { status: 401 });
+  }
+
   const { data } = await db
     .from("dialer_credentials")
     .select("dialer_url, username, password")
-    .eq("customer_id", customerId)
+    .eq("email", customer.email)
     .maybeSingle();
 
   if (!data || (!data.dialer_url && !data.username && !data.password)) {

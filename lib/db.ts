@@ -11,7 +11,7 @@ type CustomerRow = {
 };
 
 type DialerCredentialRow = {
-  customer_id: string;
+  email: string;
   dialer_url: string | null;
   username: string | null;
   password: string | null;
@@ -52,7 +52,7 @@ type Database = {
       };
       dialer_credentials: {
         Row: DialerCredentialRow;
-        Insert: Partial<DialerCredentialRow> & Pick<DialerCredentialRow, "customer_id">;
+        Insert: Partial<DialerCredentialRow> & Pick<DialerCredentialRow, "email">;
         Update: Partial<DialerCredentialRow>;
         Relationships: [];
       };
