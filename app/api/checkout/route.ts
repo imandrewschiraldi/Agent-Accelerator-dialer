@@ -24,7 +24,11 @@ export async function POST(req: NextRequest) {
   const firstName = cleanString(body.firstName, 80);
   const lastName = cleanString(body.lastName, 80);
   const phone = cleanString(body.phone, 30);
-  const email = cleanString(body.email, 254);
+  // Lowercased to match the account/login/portal lookups below, which all
+  // search Stripe by email — Stripe's customer email filter is
+  // case-sensitive, so a mixed-case email here would make this customer
+  // unable to sign up or view their account later.
+  const email = cleanString(body.email, 254)?.toLowerCase() ?? null;
   const states = Array.isArray(body.states)
     ? body.states.filter((s: unknown): s is string => typeof s === "string" && (LICENSED_STATES as readonly string[]).includes(s))
     : [];
