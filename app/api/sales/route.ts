@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCustomerIdFromRequest } from "@/lib/auth";
+import { sendAdminEmail } from "@/lib/email";
 
 function toNumberOrNull(value: unknown): number | null {
   if (typeof value !== "string" && typeof value !== "number") return null;
@@ -40,6 +41,20 @@ export async function POST(req: NextRequest) {
   if (error) {
     return NextResponse.json({ error: "Could not submit the sale. Please try again." }, { status: 500 });
   }
+
+  await sendAdminEmail(
+    `Sale submitted — pull from pool: ${clientName}`,
+    [
+      "An agent just closed a lead. Pull this phone number from the ClosrTech dialer pool, then mark it handled in /admin/sales.",
+      "",
+      `Client: ${clientName}`,
+      `Phone: ${clientPhone}`,
+      `Lead type: ${leadType ?? "—"}`,
+      `Buyer: ${buyerName ?? "—"}`,
+      `Annual premium: ${annualPremium ?? "—"}`,
+      `Monthly premium: ${monthlyPremium ?? "—"}`,
+    ].join("\n"),
+  );
 
   return NextResponse.json({ ok: true });
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { getCustomerIdFromRequest } from "@/lib/auth";
+import { sendAdminEmail } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   const customerId = getCustomerIdFromRequest(req);
@@ -32,6 +33,11 @@ export async function POST(req: NextRequest) {
   if (error) {
     return NextResponse.json({ error: "Could not submit your ticket. Please try again." }, { status: 500 });
   }
+
+  await sendAdminEmail(
+    `Support ticket: ${subject}`,
+    [`From: ${customer.email}`, "", message, "", "View and resolve it at /admin/tickets."].join("\n"),
+  );
 
   return NextResponse.json({ ok: true });
 }
