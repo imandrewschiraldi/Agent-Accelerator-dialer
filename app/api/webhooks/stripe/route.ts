@@ -45,5 +45,34 @@ export async function POST(req: NextRequest) {
     // alone won't survive past Vercel's function logs.
   }
 
+  if (event.type === "invoice.payment_failed") {
+    const invoice = event.data.object as Stripe.Invoice;
+    console.log("Subscription invoice payment failed:", {
+      customerEmail: invoice.customer_email,
+      subscriptionId: invoice.subscription,
+      attemptCount: invoice.attempt_count,
+      nextPaymentAttempt: invoice.next_payment_attempt,
+    });
+    // TODO: notify the customer and/or the sales team — Stripe's own
+    // Smart Retries will keep retrying the card, but a failed-payment
+    // state is worth surfacing somewhere more visible than function logs.
+  }
+
+  if (event.type === "customer.subscription.deleted") {
+    const subscription = event.data.object as Stripe.Subscription;
+    const { firstName, lastName } = subscription.metadata ?? {};
+    console.log("Subscription canceled/ended:", {
+      subscriptionId: subscription.id,
+      customerId: subscription.customer,
+      firstName,
+      lastName,
+      canceledAt: subscription.canceled_at,
+      endedAt: subscription.ended_at,
+    });
+    // TODO: this is the moment to actually revoke dialer access — e.g.
+    // deactivate the customer's ClosrTech login, since billing has
+    // definitively ended (not just "will cancel at period end").
+  }
+
   return NextResponse.json({ received: true });
 }

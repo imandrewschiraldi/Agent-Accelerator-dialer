@@ -71,6 +71,10 @@ export async function POST(req: NextRequest) {
     cancel_url: `${origin}/canceled`,
     metadata,
     subscription_data: { metadata },
+    // Requires Stripe Tax turned on in the Dashboard (Settings → Tax) with
+    // an origin address set, or Stripe rejects the session with a 400.
+    automatic_tax: { enabled: true },
+    billing_address_collection: "required",
   });
 
   if (!session.url) {
