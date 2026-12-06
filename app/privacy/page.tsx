@@ -94,8 +94,8 @@ export default function PrivacyPage() {
             contact Tier1 Financial, LLC in writing at its registered address in Manatee County, Florida.
           </p>
 
-          <a href="/manage" className="legal-back">
-            ← Back to your account
+          <a href="/" className="legal-back">
+            ← Back to home
           </a>
         </div>
       </div>

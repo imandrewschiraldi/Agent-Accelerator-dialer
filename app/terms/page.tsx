@@ -326,8 +326,8 @@ export default function TermsPage() {
             </strong>
           </p>
 
-          <a href="/manage" className="legal-back">
-            ← Back to your account
+          <a href="/" className="legal-back">
+            ← Back to home
           </a>
         </div>
       </div>
