@@ -3,6 +3,7 @@
 import { useState, FormEvent } from "react";
 
 export default function AdminLoginPage() {
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -15,7 +16,7 @@ export default function AdminLoginPage() {
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -44,6 +45,16 @@ export default function AdminLoginPage() {
           <h1 className="form-title">Admin</h1>
 
           <form onSubmit={handleSubmit}>
+            <label htmlFor="admin-email">Admin email</label>
+            <input
+              id="admin-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              required
+              style={{ marginBottom: 16 }}
+            />
             <label htmlFor="admin-password">Admin password</label>
             <input
               id="admin-password"
