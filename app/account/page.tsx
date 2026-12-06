@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, FormEvent } from "react";
 
 type Subscription = {
   id: string;
@@ -24,6 +24,10 @@ type AccountData = {
   subscriptions: Subscription[];
 };
 
+type Credentials = { ready: boolean; dialerUrl?: string; username?: string; password?: string };
+
+const LEAD_TYPES = ["Veteran's Final Expense", "Final Expense", "Mortgage Protection", "Other"];
+
 function initials(firstName: string | null, lastName: string | null, email: string): string {
   if (firstName || lastName) return `${(firstName ?? "")[0] ?? ""}${(lastName ?? "")[0] ?? ""}`.toUpperCase();
   return email[0]?.toUpperCase() ?? "?";
@@ -33,6 +37,12 @@ export default function AccountPage() {
   const [loading, setLoading] = useState(true);
   const [loggedOut, setLoggedOut] = useState(false);
   const [data, setData] = useState<AccountData | null>(null);
+
+  const [creds, setCreds] = useState<Credentials | null>(null);
+  const [showCreds, setShowCreds] = useState(false);
+
+  const [showSaleModal, setShowSaleModal] = useState(false);
+  const [showTicketModal, setShowTicketModal] = useState(false);
 
   useEffect(() => {
     fetch("/api/account")
@@ -49,6 +59,11 @@ export default function AccountPage() {
         setLoggedOut(true);
         setLoading(false);
       });
+
+    fetch("/api/credentials")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => setCreds(json))
+      .catch(() => {});
   }, []);
 
   async function handleLogout() {
@@ -113,13 +128,42 @@ export default function AccountPage() {
                   <a href="/manage" className="account-btn primary">
                     Manage / Cancel Subscription
                   </a>
-                  <a href="/terms" className="account-btn">
-                    Terms of Service
-                  </a>
+                  {creds?.ready && (
+                    <button type="button" className="account-btn" onClick={() => setShowCreds((v) => !v)}>
+                      {showCreds ? "Hide Dialer Login" : "Dialer Login"}
+                    </button>
+                  )}
+                  <button type="button" className="account-btn" onClick={() => setShowSaleModal(true)}>
+                    Submit Sale
+                  </button>
+                  <button type="button" className="account-btn" onClick={() => setShowTicketModal(true)}>
+                    Open a Support Ticket
+                  </button>
                   <button type="button" className="account-btn" onClick={handleLogout}>
                     Log Out
                   </button>
                 </div>
+
+                {creds && !creds.ready && (
+                  <div className="creds-box">
+                    Your dialer access is being set up — check back soon, or open a support ticket if it&rsquo;s
+                    been more than a day since you signed up.
+                  </div>
+                )}
+
+                {showCreds && creds?.ready && (
+                  <div className="creds-box">
+                    <div>
+                      Dialer URL: <code>{creds.dialerUrl || "—"}</code>
+                    </div>
+                    <div>
+                      Username: <code>{creds.username || "—"}</code>
+                    </div>
+                    <div>
+                      Password: <code>{creds.password || "—"}</code>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <h2 className="sub-section-title">Your Subscriptions</h2>
@@ -177,6 +221,226 @@ export default function AccountPage() {
           <a href="/privacy">Privacy Policy</a>
         </footer>
       </div>
+
+      {showSaleModal && data && (
+        <SubmitSaleModal
+          defaultBuyerName={`${data.firstName ?? ""} ${data.lastName ?? ""}`.trim()}
+          onClose={() => setShowSaleModal(false)}
+        />
+      )}
+      {showTicketModal && <SupportTicketModal onClose={() => setShowTicketModal(false)} />}
     </>
+  );
+}
+
+function SubmitSaleModal({ defaultBuyerName, onClose }: { defaultBuyerName: string; onClose: () => void }) {
+  const [clientName, setClientName] = useState("");
+  const [clientPhone, setClientPhone] = useState("");
+  const [leadType, setLeadType] = useState(LEAD_TYPES[0]);
+  const [buyerName, setBuyerName] = useState(defaultBuyerName);
+  const [annualPremium, setAnnualPremium] = useState("");
+  const [monthlyPremium, setMonthlyPremium] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/sales", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientName, clientPhone, leadType, buyerName, annualPremium, monthlyPremium }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Something went wrong.");
+        setSubmitting(false);
+        return;
+      }
+      setDone(true);
+      setSubmitting(false);
+    } catch {
+      setError("Something went wrong.");
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2 className="sub-card-title" style={{ margin: 0 }}>
+            Submit Sale
+          </h2>
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </div>
+        <p className="policy-copy" style={{ marginBottom: 18 }}>
+          Mark a lead as SOLD so it&rsquo;s pulled from the shared pool and nobody else keeps calling it.
+        </p>
+
+        {done ? (
+          <>
+            <p className="policy-copy">Thanks — this lead has been flagged for removal from the pool.</p>
+            <button type="button" className="account-btn" style={{ marginTop: 12 }} onClick={onClose}>
+              Close
+            </button>
+          </>
+        ) : (
+          <form onSubmit={handleSubmit}>
+            <label htmlFor="sale-client-name">Client full name</label>
+            <input
+              id="sale-client-name"
+              type="text"
+              value={clientName}
+              onChange={(e) => setClientName(e.target.value)}
+              required
+              style={{ marginBottom: 14 }}
+            />
+            <label htmlFor="sale-client-phone">Client phone</label>
+            <input
+              id="sale-client-phone"
+              type="tel"
+              value={clientPhone}
+              onChange={(e) => setClientPhone(e.target.value)}
+              required
+              style={{ marginBottom: 14 }}
+            />
+            <label htmlFor="sale-lead-type">Lead type</label>
+            <select id="sale-lead-type" value={leadType} onChange={(e) => setLeadType(e.target.value)} style={{ marginBottom: 14 }}>
+              {LEAD_TYPES.map((lt) => (
+                <option key={lt} value={lt}>
+                  {lt}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="sale-buyer">Buyer</label>
+            <input
+              id="sale-buyer"
+              type="text"
+              value={buyerName}
+              onChange={(e) => setBuyerName(e.target.value)}
+              style={{ marginBottom: 14 }}
+            />
+            <div className="field-row">
+              <div>
+                <label htmlFor="sale-annual">Annual premium</label>
+                <input
+                  id="sale-annual"
+                  type="text"
+                  inputMode="decimal"
+                  value={annualPremium}
+                  onChange={(e) => setAnnualPremium(e.target.value)}
+                  placeholder="e.g. 1200"
+                />
+              </div>
+              <div>
+                <label htmlFor="sale-monthly">Monthly premium</label>
+                <input
+                  id="sale-monthly"
+                  type="text"
+                  inputMode="decimal"
+                  value={monthlyPremium}
+                  onChange={(e) => setMonthlyPremium(e.target.value)}
+                  placeholder="e.g. 100"
+                />
+              </div>
+            </div>
+            {error && <p className="error">{error}</p>}
+            <button type="submit" className="cta-btn" disabled={submitting} style={{ marginTop: 18, width: "100%" }}>
+              {submitting ? "Submitting…" : "Submit"}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SupportTicketModal({ onClose }: { onClose: () => void }) {
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/tickets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject, message }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Something went wrong.");
+        setSubmitting(false);
+        return;
+      }
+      setDone(true);
+      setSubmitting(false);
+    } catch {
+      setError("Something went wrong.");
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2 className="sub-card-title" style={{ margin: 0 }}>
+            Open a Support Ticket
+          </h2>
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </div>
+
+        {done ? (
+          <>
+            <p className="policy-copy">
+              Got it — we&rsquo;d rather make a billing or quality issue right than have you dispute a charge.
+              We&rsquo;ll follow up at the email on your account.
+            </p>
+            <button type="button" className="account-btn" style={{ marginTop: 12 }} onClick={onClose}>
+              Close
+            </button>
+          </>
+        ) : (
+          <form onSubmit={handleSubmit}>
+            <label htmlFor="ticket-subject">Subject</label>
+            <input
+              id="ticket-subject"
+              type="text"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              required
+              style={{ marginBottom: 14 }}
+            />
+            <label htmlFor="ticket-message">Message</label>
+            <textarea
+              id="ticket-message"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              required
+              rows={5}
+              style={{ marginBottom: 14 }}
+            />
+            {error && <p className="error">{error}</p>}
+            <button type="submit" className="cta-btn" disabled={submitting} style={{ width: "100%" }}>
+              {submitting ? "Submitting…" : "Submit Ticket"}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
   );
 }

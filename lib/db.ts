@@ -10,6 +10,37 @@ type CustomerRow = {
   created_at: string;
 };
 
+type DialerCredentialRow = {
+  customer_id: string;
+  dialer_url: string | null;
+  username: string | null;
+  password: string | null;
+  updated_at: string;
+};
+
+type SupportTicketRow = {
+  id: string;
+  customer_id: string | null;
+  email: string;
+  subject: string;
+  message: string;
+  status: string;
+  created_at: string;
+};
+
+type SaleRow = {
+  id: string;
+  customer_id: string | null;
+  buyer_name: string | null;
+  client_name: string;
+  client_phone: string;
+  lead_type: string | null;
+  annual_premium: number | null;
+  monthly_premium: number | null;
+  handled_at: string | null;
+  created_at: string;
+};
+
 type Database = {
   public: {
     Tables: {
@@ -17,6 +48,24 @@ type Database = {
         Row: CustomerRow;
         Insert: Partial<CustomerRow> & Pick<CustomerRow, "email" | "password_hash">;
         Update: Partial<CustomerRow>;
+        Relationships: [];
+      };
+      dialer_credentials: {
+        Row: DialerCredentialRow;
+        Insert: Partial<DialerCredentialRow> & Pick<DialerCredentialRow, "customer_id">;
+        Update: Partial<DialerCredentialRow>;
+        Relationships: [];
+      };
+      support_tickets: {
+        Row: SupportTicketRow;
+        Insert: Partial<SupportTicketRow> & Pick<SupportTicketRow, "email" | "subject" | "message">;
+        Update: Partial<SupportTicketRow>;
+        Relationships: [];
+      };
+      sales: {
+        Row: SaleRow;
+        Insert: Partial<SaleRow> & Pick<SaleRow, "client_name" | "client_phone">;
+        Update: Partial<SaleRow>;
         Relationships: [];
       };
     };

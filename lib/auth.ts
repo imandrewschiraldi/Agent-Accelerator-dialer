@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 import type { NextRequest } from "next/server";
 
 export const SESSION_COOKIE = "session";
+export const ADMIN_SESSION_COOKIE = "admin_session";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
 function secret(): string {
@@ -14,13 +15,13 @@ function sign(payload: string): string {
   return createHmac("sha256", secret()).update(payload).digest("base64url");
 }
 
-export function createSessionToken(customerId: string): string {
-  const payload = JSON.stringify({ sub: customerId, exp: Date.now() + MAX_AGE_SECONDS * 1000 });
+function createToken(kind: "customer" | "admin", sub: string): string {
+  const payload = JSON.stringify({ kind, sub, exp: Date.now() + MAX_AGE_SECONDS * 1000 });
   const payloadB64 = Buffer.from(payload).toString("base64url");
   return `${payloadB64}.${sign(payloadB64)}`;
 }
 
-export function verifySessionToken(token: string | undefined | null): string | null {
+function verifyToken(kind: "customer" | "admin", token: string | undefined | null): string | null {
   if (!token) return null;
   const [payloadB64, sig] = token.split(".");
   if (!payloadB64 || !sig) return null;
@@ -31,12 +32,30 @@ export function verifySessionToken(token: string | undefined | null): string | n
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
 
   try {
-    const { sub, exp } = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
-    if (typeof sub !== "string" || typeof exp !== "number" || Date.now() > exp) return null;
-    return sub;
+    const parsed = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
+    if (parsed.kind !== kind || typeof parsed.sub !== "string" || typeof parsed.exp !== "number" || Date.now() > parsed.exp) {
+      return null;
+    }
+    return parsed.sub;
   } catch {
     return null;
   }
+}
+
+export function createSessionToken(customerId: string): string {
+  return createToken("customer", customerId);
+}
+
+export function verifySessionToken(token: string | undefined | null): string | null {
+  return verifyToken("customer", token);
+}
+
+export function createAdminSessionToken(): string {
+  return createToken("admin", "admin");
+}
+
+export function verifyAdminSessionToken(token: string | undefined | null): boolean {
+  return verifyToken("admin", token) !== null;
 }
 
 export function sessionCookieOptions() {
@@ -51,4 +70,8 @@ export function sessionCookieOptions() {
 
 export function getCustomerIdFromRequest(req: NextRequest): string | null {
   return verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value);
+}
+
+export function isAdminRequest(req: NextRequest): boolean {
+  return verifyAdminSessionToken(req.cookies.get(ADMIN_SESSION_COOKIE)?.value);
 }
