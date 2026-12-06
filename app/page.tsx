@@ -167,6 +167,9 @@ export default function Home() {
               </p>
             </div>
             <div className="state-list">{LICENSED_STATES.join(" · ")}</div>
+            <p className="roi-copy" style={{ margin: 0, fontSize: 14, color: "#808080" }}>
+              Lead data is refreshed and updated weekly to keep contact and compliance info current.
+            </p>
           </div>
         </div>
 
@@ -216,7 +219,13 @@ export default function Home() {
             </p>
             <label className="policy-check">
               <input type="checkbox" checked={agreedToPolicy} onChange={(e) => setAgreedToPolicy(e.target.checked)} required />
-              <span>I have read and agree to the No-Refund Policy and Terms of Service.</span>
+              <span>
+                I have read and agree to the No-Refund Policy and{" "}
+                <a href="/terms" target="_blank" rel="noreferrer">
+                  Terms of Service
+                </a>
+                .
+              </span>
             </label>
           </div>
 
@@ -226,6 +235,12 @@ export default function Home() {
             {submitting ? "Redirecting to checkout…" : "Get Started — $600/mo"}
           </button>
         </form>
+
+        <footer className="site-footer">
+          <a href="/terms">Terms of Service</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/manage">Manage Subscription</a>
+        </footer>
       </div>
     </>
   );
