@@ -35,8 +35,8 @@ function SuccessContent() {
           You&rsquo;re In
         </h1>
         <p className="subhead" style={{ margin: "16px auto 0", maxWidth: 520 }}>
-          Your subscription is active. We&rsquo;ll be in touch shortly with next steps to get your seat set up
-          and your first numbers provisioned.
+          Your subscription is active. Dialer seats have a 1&ndash;3 day processing time — your login
+          credentials will show up in your account once they&rsquo;re ready.
         </p>
         <a
           href={email ? `/signup?email=${encodeURIComponent(email)}` : "/signup"}

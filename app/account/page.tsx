@@ -146,8 +146,9 @@ export default function AccountPage() {
 
                 {creds && !creds.ready && (
                   <div className="creds-box">
-                    Your dialer access is being set up — check back soon, or open a support ticket if it&rsquo;s
-                    been more than a day since you signed up.
+                    Dialer seats have a 1&ndash;3 day processing time. If you don&rsquo;t see your login
+                    credentials here just yet, they&rsquo;ll be updated momentarily — open a support ticket if
+                    it&rsquo;s been longer than that.
                   </div>
                 )}
 
